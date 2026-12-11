@@ -11,6 +11,9 @@ import {
   waitingFourGame,
   speakingGame,
   suitGame,
+  tableGames,
+  twoPlayerSpeakGame,
+  yhteinenGame,
 } from "../data/games.ts"
 import { logAction } from "../logAction.ts"
 
@@ -47,6 +50,9 @@ export default {
     gameEnd: page(game2),
     speak: page(speakingGame),
     speakSuit: page(suitGame),
+    twoPlayerSpeak: page(twoPlayerSpeakGame),
+    yhteinen: page(yhteinenGame),
+    sixPlayers: page(tableGames[6]),
     lostGameChooseDealer: page(dealerGame),
   },
 } satisfies PreviewPage

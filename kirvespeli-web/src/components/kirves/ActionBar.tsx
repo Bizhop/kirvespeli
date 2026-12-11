@@ -4,7 +4,7 @@ import { useEffect, useState } from "react"
 import { Button } from "@mui/material"
 import ActionButton, { type ButtonAction } from "./ActionButton.tsx"
 import SuitSelector from "./SuitSelector.tsx"
-import { departingPlayers } from "./turnState.ts"
+import { changer, departingPlayers } from "./turnState.ts"
 
 // Counts down locally between refreshes; a new value from the server resynchronises it.
 const DepartureCountdown = ({ seconds }: { seconds: number }) => {
@@ -25,6 +25,9 @@ const ActionBar = ({
 }: Pick<TableProps, "game" | "action" | "showAllCards" | "pending">) => {
   const actions = game.myAvailableActions ?? []
   const departing = departingPlayers(game)
+  // after a Värjäisin the choice is Päältä or letting the changer choose the trump
+  const speakChanger = actions.includes("SPEAK") ? changer(game.players) : undefined
+  const changerName = speakChanger && (speakChanger.nickname || speakChanger.email)
   const button = (command: ButtonAction, label: string, icon?: IconName) =>
     actions.includes(command.action) && (
       <ActionButton
@@ -47,11 +50,17 @@ const ActionBar = ({
       {button({ action: "ACE_OR_TWO_DECISION", keepExtraCard: false }, "Hylkää")}
       {actions.includes("SPEAK") && (
         <div className="selection-group" role="group" aria-label="Puhe">
-          <h3 className="selection-label">Puhe</h3>
+          <h3 className="selection-label">
+            {changerName ? `Puhe: ${changerName} värjäisi` : "Puhe"}
+          </h3>
           <div className="selection-options">
             {button({ action: "SPEAK", speak: "KEEP" }, "Päältä", "KEEP")}
-            {button({ action: "SPEAK", speak: "CHANGE" }, "Värjäisin", "CHANGE")}
-            {button({ action: "SPEAK", speak: "PASS" }, "Viitenä", "PASS")}
+            {!changerName && button({ action: "SPEAK", speak: "CHANGE" }, "Värjäisin", "CHANGE")}
+            {button(
+              { action: "SPEAK", speak: "PASS" },
+              changerName ? `Viitenä: ${changerName} valitsee valtin` : "Viitenä",
+              "PASS",
+            )}
           </div>
         </div>
       )}

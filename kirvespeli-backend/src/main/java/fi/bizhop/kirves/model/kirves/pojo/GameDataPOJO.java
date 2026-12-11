@@ -1,5 +1,7 @@
 package fi.bizhop.kirves.model.kirves.pojo;
 
+import fi.bizhop.kirves.model.kirves.Game;
+
 import java.util.*;
 
 public class GameDataPOJO {
@@ -25,6 +27,8 @@ public class GameDataPOJO {
     public boolean canDeal = false;
     public List<String> messages = new ArrayList<>();
     public boolean forcedGame = false;
+    //null when the hand is played normally (speaking)
+    public Game.HandType handType = null;
     public boolean canDeclineCut = false;
     public boolean speaking = false;
     public Long currentHandId = null;
@@ -43,6 +47,7 @@ public class GameDataPOJO {
                 && this.canJoin == other.canJoin
                 && this.canDeal == other.canDeal
                 && this.forcedGame == other.forcedGame
+                && this.handType == other.handType
                 && this.canDeclineCut == other.canDeclineCut
                 && this.speaking == other.speaking
                 && (this.currentHandId == null || this.currentHandId.equals(other.currentHandId));

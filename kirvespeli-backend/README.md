@@ -33,6 +33,18 @@ nostoon. Aulan rajapinta palauttaa pelaajamäärän (`players`), enimmäismäär
 (`maxPlayers`) ja käyttäjäkohtaisen liittymistilan (`canJoin`). Täyteen peliin
 liittyminen hylätään HTTP 400 -virheellä: `Peli on täynnä`.
 
+## Puhumaton jako (yhteinen, väkinäinen, hakki)
+
+`GameOut.handType` kertoo jaon, jossa ei puhuta, ja se nollautuu seuraavan jakajan valinnassa:
+
+- `YHTEINEN`: nostaja sai jätkän tai jokerin. Nostaja ja jakaja pelaavat molemmat
+  (viesti `Yhteinen: <nostaja> ja <jakaja>`).
+- `VAKINAINEN`: valttikortti on jätkä tai jokeri, ja jakajan on pelattava (viesti `Väkinäinen: <jakaja>`).
+- `HAKKI`: valttikortti on ässä tai kakkonen, ja jakaja pitää sen (viesti `Hakki: <jakaja>`).
+
+Muuten arvo on `null`. Tieto tallentuu pelidataan (`GameDataPOJO.handType`); vanhassa
+pelidatassa kenttää ei ole, jolloin arvo on `null`.
+
 ## Maan tunnustaminen
 
 Pyydettyä maata on pelattava, jos sitä on kädessä. Kaikki jätkät ja molemmat jokerit

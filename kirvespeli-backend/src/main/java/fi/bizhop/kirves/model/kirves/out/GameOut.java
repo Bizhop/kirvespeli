@@ -31,6 +31,8 @@ public class GameOut {
     List<ScoreHistoryOut> scoresHistory;
     //seconds until pending departures are acknowledged automatically, null when none are pending
     Integer departureSecondsLeft;
+    //YHTEINEN, VAKINAINEN or HAKKI for a hand without speaking, null otherwise
+    String handType;
 
     public int getNumOfPlayedRounds() {
         if(this.players == null) {

@@ -26,7 +26,12 @@ const ActionButton = (props: ActionButtonProps) => {
   }
   if (speech)
     return (
-      <SelectionButton disabled={props.disabled} label={props.label} onClick={onClick}>
+      <SelectionButton
+        disabled={props.disabled}
+        label={props.label}
+        caption={props.label.split(":")[0]}
+        onClick={onClick}
+      >
         <Icon name={icon} size={48} decorative />
       </SelectionButton>
     )

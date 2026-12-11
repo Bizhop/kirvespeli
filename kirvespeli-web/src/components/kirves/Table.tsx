@@ -1,6 +1,6 @@
 import type { TableProps } from "./props.ts"
 import Seat from "./Seat.tsx"
-import { hasPlayStarted, playersInTurn } from "./turnState.ts"
+import { eileisetHolder, hasPlayStarted, playersInTurn } from "./turnState.ts"
 import TableCenter, { Deck } from "./TableCenter.tsx"
 import Hand from "./Hand.tsx"
 import ActionBar from "./ActionBar.tsx"
@@ -32,6 +32,7 @@ const Table = ({
   const dealerIndex = game.players.findIndex(p => p.email === game.dealer)
   const playing = hasPlayStarted(game)
   const inTurn = playersInTurn(game)
+  const eileiset = eileisetHolder(game.players)?.email
   return (
     <CardMotion className="table-area" game={game} enabled={!isReplay} resetKey={motionResetKey}>
       <div className={`card-table seats-${game.players.length}`} aria-label="Pelipöytä">
@@ -44,6 +45,7 @@ const Table = ({
             playing={playing}
             pending={pending}
             inTurn={inTurn.has(player.email)}
+            eileiset={eileiset === player.email}
             cardsVisible={cardsVisible}
             onSelectDealer={
               selectingDealer

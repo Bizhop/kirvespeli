@@ -25,6 +25,13 @@ export type ActionName =
   | "ACKNOWLEDGE_DEPARTURE"
   | "CONTINUE_GAME"
 
+/**
+ * `Game.HandType`: a hand without speaking. YHTEINEN: the cutter got a jack or a joker, the
+ * cutter and the dealer are both declared. VAKINAINEN: the trump card was a jack or a joker,
+ * the dealer must play. HAKKI: the trump card was an ace or a two and the dealer kept it.
+ */
+export type HandType = "YHTEINEN" | "VAKINAINEN" | "HAKKI"
+
 /** `Game.Speak` */
 export type SpeakName = "CHANGE" | "KEEP" | "PASS"
 
@@ -106,6 +113,8 @@ export interface GameOut {
   scores: ScoreOut[] | null
   scoresHistory: ScoreHistoryOut[] | null
   departureSecondsLeft: number | null
+  /** Set for a hand without speaking, null otherwise. */
+  handType: HandType | null
   numOfPlayedRounds: number
 }
 
