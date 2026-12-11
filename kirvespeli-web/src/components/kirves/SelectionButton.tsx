@@ -4,11 +4,14 @@ import { Button, Tooltip } from "@mui/material"
 // Shared appearance and selection feedback for speech and suit choices.
 const SelectionButton = ({
   label,
+  caption,
   onClick,
   children,
   disabled,
 }: {
   label: string
+  /** Visible text under the icon; the full label is the tooltip and accessible name. */
+  caption?: string
   onClick: () => void
   children: React.ReactNode
   disabled?: boolean
@@ -21,8 +24,10 @@ const SelectionButton = ({
       disabled={disabled}
       sx={{
         minWidth: 72,
-        height: 72,
+        minHeight: 72,
         p: 1,
+        flexDirection: "column",
+        gap: "2px",
         bgcolor: "transparent",
         color: "text.primary",
         "&:hover": { bgcolor: "transparent" },
@@ -58,6 +63,11 @@ const SelectionButton = ({
       }}
     >
       {children}
+      {caption && (
+        <span className="selection-caption" aria-hidden="true">
+          {caption}
+        </span>
+      )}
     </Button>
   </Tooltip>
 )

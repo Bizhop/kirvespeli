@@ -204,6 +204,12 @@ export const speakingGame = new KirvesGame({ count: 3, dealer: "Ville", history:
   .speak("Vesa", "CHANGE")
   .speak("Terhi", "PASS")
   .view("Ville")
+// Two players, Vesa deals: Ville would change trump and Vesa answers Päältä or Viitenä.
+export const twoPlayerSpeakGame = new KirvesGame({ count: 2, dealer: "Vesa" })
+  .cut("6C")
+  .deal({ Ville: ["KD", "9H", "JS", "AD", "4C"] }, "9D")
+  .speak("Ville", "CHANGE")
+  .view("Vesa")
 // Four players, Kalle deals: Ville and Terhi want to change hearts, so Ville (the first to
 // say so) picks the new trump.
 export const suitGame = new KirvesGame({ count: 4, dealer: "Kalle", scores: [1, 0, 2, 1] })
@@ -222,6 +228,17 @@ const aceGame = () =>
     .cut("9C")
     .deal({ Ville: ["QD", "7C", "KH", "4H", "JC"] }, "AH")
 export const extraCardGame = aceGame().view("Ville")
+// Yhteinen: Terhi cut the jack of clubs and Ville turned the eight of diamonds, so both must
+// play. Terhi discards first.
+export const yhteinenGame = new KirvesGame({ count: 3, dealer: "Ville" })
+  .cut("JC", "5H")
+  .deal({ Ville: ["QD", "7C", "KH", "4H", "9S"] }, "8D")
+  .view("Ville")
+// Väkinäinen: Ville turned the joker and must play with it; he discards first.
+export const vakinainenGame = new KirvesGame({ count: 4, dealer: "Ville" })
+  .cut("9C")
+  .deal({ Ville: ["QD", "7C", "KH", "4H", "9S"] }, "RJ")
+  .view("Ville")
 // Six players, Ville turned the two of spades and kept it: he discards one card for it.
 export const discardGame = new KirvesGame({
   count: 6,

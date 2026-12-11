@@ -127,6 +127,14 @@ tai `tsconfig.json`-tiedostoa ei ole. Kääntäjäasetukset (`strict`, `react-js
 - `deno task build` tyhjentää `dist/`-hakemiston. Esikatselu ei kuulu tuotantoversioon: `src/preview/` ei ole sovelluksen tuontipolulla.
 - Kuvat (SVG, PNG) tuodaan tavallisella tuonnilla (`import x from "./x.svg"`), ja `construct.sh` tuottaa saman muodon. `build.assetsInlineLimit` on 0, joten kuvat pysyvät erillisinä välimuistitettavina tiedostoina eivätkä paisuta JS-pakettia.
 - Tuetut selaimet ovat laitepohjaisia: työpöydällä uusimmat Chrome, Firefox ja Safari; mobiilissa uusin Chrome tai Safari tallennetuilla laitteilla: iPhone 13 mini, iPad Pro 11" (4. sukupolvi), Realme GT8 Pro ja Samsung Galaxy Tab S5e (LineageOS, Chrome; ei sisäänrakennettua WebView-selainta). Ominaisuutta saa käyttää ilman varavaihtoehtoa, kun se on tuettu kaikissa kolmessa selaimessa (Chrome, Firefox, Safari), mukaan lukien Baselinen "Newly available" -ominaisuudet. Firefoxia tuetaan vain työpöydällä, mutta puhelin- ja työpöytäasettelu jakavat saman CSS:n.
+- Tavoitellut näkymäkoot (CSS-pikseleinä selaimen sisäalue, ei näytön resoluutio): pelisivun pitää mahtua niihin ilman vieritystä. Listaa täydennetään testaajien laitteilla.
+
+  | Laite | Näkymä (viewport) | DPR | Näyttö |
+  |---|---|---|---|
+  | Pöytäkone, 1920×1200-näyttö | 1853 × 1047 | 2 | 1920 × 1200 |
+  | Realme GT8 Pro (Chrome) | 360 × 588 | 3 | 360 × 784 |
+
+  Playwright-tarkistukset tehdään näillä näkymäkoilla esikatselun `KirvesGame`-sivulla, esikatselun omat valikot piilotettuina. Lisäksi tietokoneasettelun alaraja tarkistetaan 1366 × 657 -koolla. DPR ei vaikuta asetteluun, vain terävyyteen.
 - Peittokerrokset ovat natiiveja: pelin vilkaisu (`GamePeek`) on `showModal()`-modaali (`<dialog closedby="any">`) ja viestit (`MessagesButton`) `<dialog popover="auto">`, jonka kuvake avaa `command="toggle-popover"`-komennolla. Selain hoitaa kohdistuksen, Escin, ulkopuolisen napautuksen ja ylimmän kerroksen. Safarista puuttuu `closedby`, joten `GamePeek` sulkee ulkopuolisen napautuksen varakoodilla (painallus ja vapautus ulkopuolella). Viestipaneeli sijoitetaan ankkurisijoittelulla (`position-area`); Firefoxissa se sijoitetaan avattaessa painikkeen alle skriptillä. Avautumisessa on `@starting-style`-siirtymä, mutta sulkeutuminen on välitön, koska `overlay`-siirtymää ei ole Firefoxissa eikä Safarissa. MUI:n työkaluvihjeet renderöidään modaalin sisään, koska `body` jää modaalin alle. Sivun vierityslukkoa ei ole: `overscroll-behavior` modaalissa ja taustassa on vain parannus (ei Safarissa).
 - `ScoreSlip` pysyy omana toteutuksenaan (`ClickAwayListener`, Esc-käsittelijä ja `inert`): lappu on pöydän kokokontin sisällä (`cqw`/`cqh`), mikä katoaisi ylimmässä kerroksessa; sen sulkeutumisanimaatio lappuun ei toimisi Firefoxissa ja Safarissa; ja itsestään avautuvana `popover="auto"`-elementtinä se sulkisi viestipaneelin ja päinvastoin. Asiaa voi harkita uudelleen, kun `overlay`-siirtymä ja ankkurisijoittelu toimivat kaikissa kolmessa selaimessa.
 - `build.target: "baseline-widely-available"` (Vite 8:n oletus, nimetty näkyviin) vaikuttaa vain JS:n ja CSS:n syntaksin alentamiseen. Se ei ole tukipolitiikka eikä rajaa, mitä rajapintoja koodi saa käyttää.
@@ -218,24 +226,28 @@ aikana ei tehdä pelipyyntöjä eikä ohjata etusivulle.
 `Table.tsx`:n `seatPresets`-taulukosta 1–6 pelaajalle. Katsoja on alhaalla, seuraava pelaaja
 vasemmalla ja pelijärjestys jatkuu myötäpäivään. Sivustakatsoja ja uusinta käyttävät
 backendin istumajärjestystä. Uusinnassa ei ole omaa kättä, toimintopalkkia tai valintoja.
-Pöytä on koko pelialueen levyinen (enintään 1000 px); pisteet ovat pöydän lapussa ja viestit
+Pöytä on koko pelialueen levyinen (uusinnassa enintään 1000 px, live-pelissä tietokoneella
+enintään 1400 px); pisteet ovat pöydän lapussa ja viestit
 otsikon kuvakkeen takana.
 
-Live-peli välittää `fitViewport`-asetuksen `RenderGame`-komponentille. Puhelimessa ja
-tabletilla pöytä käyttää otsikon jälkeen jäljellä olevan näkymäkorkeuden; käsi ja
-toimintopalkki pysyvät samalla ruudulla. `RenderGame` mittaa pelialueen yläreunan
+Live-peli välittää `fitViewport`-asetuksen `RenderGame`-komponentille. Pöytä käyttää kaikilla
+laitteilla otsikon jälkeen jäljellä olevan näkymäkorkeuden; käsi ja toimintopalkki pysyvät
+samalla ruudulla. Puhelimessa ja tabletilla korkeus on enintään 730 px. Tietokoneella (leveys
+yli 1100 px) korkeus on 520–1100 px, pöydän leveys kasvaa näkymäkorkeuden mukaan 1000 px:stä
+1400 px:iin ja käden kortit ovat enintään 120 px leveitä; alle 520 px korkealla näkymällä sivu
+vierii. Matalalla näkymällä (enintään 780 px) otsikko ja valinnat ovat tiiviitä. `RenderGame` mittaa pelialueen yläreunan
 sivun alusta `--game-top`-muuttujaan ja päivittää sen, kun yläpuolinen sisältö (yläpalkki,
 otsikko) muuttaa kokoaan. Käden ja toimintopalkin rivit varaavat kiinteän korkeuden, joten
 pöytä ei muuta kokoaan jaossa, kortteja pelattaessa tai toimintojen vaihtuessa; vain
 ylimääräisen kortin seliteteksti ja pitkät poistumisviestit voivat kasvattaa riviä. Pöydän
 istuimet, pakka, keskikortit ja tikkikortit skaalautuvat pöydän mittojen mukaan nimetyssä
-`card-table`-kokosäiliössä. Tietokoneella pöytä säilyttää 610 px korkeuden. Uusinnan
-taulukoko pysyy kiinteänä.
+`card-table`-kokosäiliössä: pöydälle pelatut kortit ja korttiselät kasvavat pöydän korkeuden
+mukana. Uusinnan pöytä on kiinteästi 610 px korkea.
 
 Esikatselun `Table`-sivulla `fit ...` -variantit näyttävät samat tilanteet sovitettuna
 näkymäkorkeuteen. `KirvesGame`-sivu näyttää yläpalkin ja otsikon kanssa koko pelisivun
-sellaisena kuin se on live-pelissä. Mukana ovat 1–6 pelaajaa, puhe, valtin valinta, ylimääräinen kortti,
-hylkäys ja poistumistilanteet. Tuettu mobiiliasettelu on puhelimessa pystysuunta ja iPad
+sellaisena kuin se on live-pelissä. Mukana ovat 1–6 pelaajaa, puhe, kaksinpelin puhe värjäyksen jälkeen,
+valtin valinta, yhteinen, ylimääräinen kortti, hylkäys ja poistumistilanteet. Tuettu mobiiliasettelu on puhelimessa pystysuunta ja iPad
 Pro 11" (4. sukupolvi) pysty- ja vaakasuunta; puhelimen vaakasuuntaa ei ole sovitettu.
 Esikatselun `ScoreSlip`-sivun `drawing`-variantit käyvät läpi jakojen pisteet, kepin ja
 kirveen sääntöjen mukaisesti (Seuraava tilanne, Toista, Alusta), myös näkymäkorkeuteen
@@ -251,7 +263,15 @@ mallin jakaja- ja puhekuvat ovat `shared/icons/`-hakemistossa 128 px PNG-kuvina.
 Otsikon kirves säilyttää alkuperäisen kokonsa. Ilmoittautunut pelaaja (`declared.svg`) on vaihdettava
 paikkamerkki; lopullisen kuvan voi vaihtaa kuvakarttaan.
 Jakaja- ja puhekuvakkeet piilotetaan tikkejä pelattaessa. Vuoro näkyy pelaajan paikan
-hehkukorostuksena, ja pisteet näytetään vain pistetaulukossa.
+sykkivänä hehkukorostuksena ja tekstinä (`turnActivity`: Nostaa, Jakaa, Päättää hakin,
+Hylkää kortin, Puhuu, Valitsee valtin, Lyö, Valitsee jakajan, Kuittaa poistumisen). Teksti on
+paikan yläpuolella. Ala-vasemmalla ja ala-oikealla paikalla se on paikan alapuolella, koska
+pelatut kortit ovat paikan yläpuolella, ja omalla alapaikalla vasemmalla puolella, koska oma
+käsi peittää alapuolen puhelimessa. Eileiset (ensimmäisenä kaksi tikkiä voittanut, `eileisetHolder`) merkitään paikkaan.
+Puhumattomassa jaossa (`handType`: yhteinen, väkinäinen tai hakki) pelaavien paikoissa on
+merkintä julistetun pelaajan kuvakkeen sijaan, ja pöydän keskellä on yhteenveto, esim.
+`Yhteinen: Asko ja Ville`. Ylimääräinen kortti näkyy paikassa suurennettuna ja korostettuna.
+Pisteet näytetään vain pistetaulukossa.
 `folded` himmentää pakkaan menneen ja `inGame: false` sivussa olevan pelaajan.
 Poistumistaan kuittaamaton pelaaja (`departurePending`) näytetään tilalla Poistumassa
 himmentämättä, jotta hänen korttinsa näkyvät.
@@ -260,6 +280,10 @@ Kortin leveys tulee CSS-muuttujasta `--card-w`, korkeus suhteesta 10/7. Käden, 
 pelattujen korttien, pakan ja pelaajan korttiselkien koot säädetään `style.css`:ssä.
 `SvgImage` käyttää oletuksena kokoa 140×200 vain ilman kokopropseja tai CSS-luokkaa.
 Puhe- ja valttivalinnat näytetään saman toimintopalkin kuvakkeina käden vieressä.
+Puhekuvakkeiden alla on näkyvä teksti. Kun joku on jo sanonut Värjäisin, myöhemmille
+puhujille ei tarjota Värjäisin-vaihtoehtoa (se ei vaikuttaisi mihinkään, sillä valtin valitsee
+ensimmäinen värjääjä): otsikko on `Puhe: <nimi> värjäisi`, ja vaihtoehdot ovat Päältä ja
+Viitenä (työkaluvihje: `<nimi> valitsee valtin`).
 `SelectionButton` antaa molemmille saman läpinäkyvän ulkoasun, selitteen ja orgaanisen
 nosto-/kasvuanimaation. Ryhmien näkyvät otsikot ovat `Puhe` ja `Valitse valtti`.
 Kuvakkeiden suomenkieliset selitteet näkyvät työkaluvihjeinä ja saavutettavina niminä.
@@ -290,8 +314,8 @@ Kolmeen pisteeseen päässyt pelaaja saa painikkeen Kuittaa poistuminen; muut n�
 (`CONTINUE_GAME`), joka ei korosta häntä vuorossa olevaksi. Kuittausta odotettaessa Näytä kortit on käytössä,
 vaikka jako olisi päättynyt ennen viittä tikkiä.
 
-Esikatselun `Table` näyttää kaikki pelaajamäärät sekä odotuksen, noston, puheen,
-valttivalinnan, jakajavalinnan, ylimääräisen kortin, hylkäyksen, sivustakatsojan, uusinnan
+Esikatselun `Table` näyttää kaikki pelaajamäärät sekä odotuksen, noston, puheen (myös
+kaksinpelissä värjäyksen jälkeen), yhteisen, väkinäisen, valttivalinnan, jakajavalinnan, ylimääräisen kortin, hylkäyksen, sivustakatsojan, uusinnan
 ja poistumisen kuittauksen tilat (oma, muiden odotus, ylläpitäjän jatko, usea poistuja, kuitattu, ennenaikainen
 jaon loppu ja pelin päättävä poistuminen).
 `Seat` näyttää pelaajan eri tilat ja `Icon` kaikki kuvakkeet.

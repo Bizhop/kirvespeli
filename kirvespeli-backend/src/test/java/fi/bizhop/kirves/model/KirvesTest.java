@@ -304,6 +304,8 @@ public class KirvesTest {
         game.cut(cutter, false, getRandomCard(OTHER_CARDS), null);
         game.deal(TEST_USERS.get(0), JACKS_AND_JOKERS);
 
+        assertEquals("VAKINAINEN", game.out().getHandType());
+        assertTrue(game.out().getMessages().stream().anyMatch(m -> m.startsWith("Väkinäinen: ")));
         assertTrue(game.userHasActionAvailable(TEST_USERS.get(0), DISCARD));
         var trump = getTrump(game.getExtraCard(TEST_USERS.get(0)));
         game.discard(TEST_USERS.get(0), 0);
@@ -325,6 +327,8 @@ public class KirvesTest {
         var cutter = game.getUserWithAction(CUT).orElseThrow(KirvesGameException::new);
         game.cut(cutter, false, getRandomCard(JACKS_AND_JOKERS), getRandomCard(OTHER_CARDS));
         game.deal(TEST_USERS.get(0));
+        assertEquals("YHTEINEN", game.out().getHandType());
+        assertTrue(game.out().getMessages().stream().anyMatch(m -> m.startsWith("Yhteinen: ")));
 
         var trumpCard = game.getExtraCard(TEST_USERS.get(0));
         var trump = trumpCard.getSuit() == JOKER ?
@@ -386,7 +390,9 @@ public class KirvesTest {
         game.deal(TEST_USERS.get(0), TWOS_AND_ACES);
 
         assertTrue(game.userHasActionAvailable(TEST_USERS.get(0), ACE_OR_TWO_DECISION));
+        assertNull(game.out().getHandType());
         game.aceOrTwoDecision(TEST_USERS.get(0), true);
+        assertEquals("HAKKI", game.out().getHandType());
         var trump = game.getExtraCard(TEST_USERS.get(0)).getSuit();
         assertTrue(game.userHasActionAvailable(TEST_USERS.get(0), DISCARD));
         game.discard(TEST_USERS.get(0), 0);
@@ -411,6 +417,7 @@ public class KirvesTest {
 
         assertTrue(game.userHasActionAvailable(TEST_USERS.get(0), ACE_OR_TWO_DECISION));
         game.aceOrTwoDecision(TEST_USERS.get(0), false);
+        assertNull(game.out().getHandType());
         assertTrue(game.userHasActionAvailable(TEST_USERS.get(1), SPEAK));
     }
 

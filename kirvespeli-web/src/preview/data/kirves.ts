@@ -4,6 +4,7 @@ import type {
   CardCode,
   GameAction,
   GameOut,
+  HandType,
   ScoreOut,
   ScoreHistoryOut,
   SpeakName,
@@ -133,6 +134,7 @@ export class KirvesGame {
   canDeclineCut: boolean
   speaking: boolean
   forced: boolean
+  handType: HandType | null
   departureSecondsLeft: number | null
   log: ActionLogItem[]
   replays: Snapshot[]
@@ -184,6 +186,7 @@ export class KirvesGame {
     this.canDeclineCut = false
     this.speaking = false
     this.forced = false
+    this.handType = null
     this.departureSecondsLeft = null
     // action log of the current hand (from DEAL) and the admin's view after each item
     this.log = []
@@ -269,6 +272,7 @@ export class KirvesGame {
     this.trump = null
     this.speaking = false
     this.forced = false
+    this.handType = null
     this.canDeclineCut = false
     this.resetActions()
     this.turn = this.previous(dealer)
@@ -338,8 +342,16 @@ export class KirvesGame {
         : "HEARTS"
       : SUITS[trumpCard[1]]
     const dealer = this.dealer
-    if (this.players.some(p => p.extra) || isJoker(trumpCard) || isJack(trumpCard)) {
+    const cutter = this.players.find(p => p.extra)
+    if (cutter || isJoker(trumpCard) || isJack(trumpCard)) {
       // yhteinen tai väkyri: the dealer takes the card and must play
+      if (cutter) {
+        this.handType = "YHTEINEN"
+        this.messages.push(`Yhteinen: ${cutter.nickname} ja ${dealer.nickname}`)
+      } else {
+        this.handType = "VAKINAINEN"
+        this.messages.push(`Väkinäinen: ${dealer.nickname}`)
+      }
       dealer.extra = trumpCard
       dealer.declared = true
       this.trumpCard = null
@@ -391,8 +403,11 @@ export class KirvesGame {
 
   aceOrTwo(keep: boolean) {
     const dealer = this.require(this.dealer.nickname, "ACE_OR_TWO_DECISION")
-    if (keep) this.speaking = false
-    else {
+    if (keep) {
+      this.speaking = false
+      this.handType = "HAKKI"
+      this.messages.push(`Hakki: ${dealer.nickname}`)
+    } else {
       this.trumpCard = dealer.extra
       dealer.extra = null
     }
@@ -670,6 +685,7 @@ export class KirvesGame {
       scores: this.scores.map(s => ({ ...s })),
       scoresHistory: this.history.map(h => ({ ...h, scores: h.scores.map(s => ({ ...s })) })),
       departureSecondsLeft: this.departureSecondsLeft,
+      handType: this.handType,
       numOfPlayedRounds: this.players.reduce((sum, p) => sum + p.won.length, 0),
     }
   }

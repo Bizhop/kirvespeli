@@ -147,6 +147,7 @@ public class Game {
                 .scores(this.data.scores.stream().map(ScoreOut::new).toList())
                 .scoresHistory(this.data.scoresHistory.stream().map(ScoreHistoryOut::new).toList())
                 .departureSecondsLeft(this.getDepartureSecondsLeft(System.currentTimeMillis()))
+                .handType(this.data.handType == null ? null : this.data.handType.name())
                 .build();
     }
 
@@ -254,9 +255,17 @@ public class Game {
             this.trump = this.trumpCard.getSuit();
         }
         //yhteinen tai väkyri
-        if(     players.stream().anyMatch(player -> player.getExtraCard() != null) ||
+        var cutterWithExtraCard = players.stream().filter(player -> player.getExtraCard() != null).findFirst();
+        if(     cutterWithExtraCard.isPresent() ||
                 this.trumpCard.getSuit() == JOKER || this.trumpCard.getRank() == JACK
         ) {
+            if(cutterWithExtraCard.isPresent()) {
+                this.data.handType = HandType.YHTEINEN;
+                this.data.messages.add(String.format("Yhteinen: %s ja %s", cutterWithExtraCard.get().getUserNickname(), this.dealer.getUserNickname()));
+            } else {
+                this.data.handType = HandType.VAKINAINEN;
+                this.data.messages.add(String.format("Väkinäinen: %s", this.dealer.getUserNickname()));
+            }
             this.dealer.setExtraCard(this.trumpCard);
             this.dealer.setDeclaredPlayer(true);
             this.trumpCard = null;
@@ -327,6 +336,8 @@ public class Game {
         var player = this.getPlayer(user.getEmail()).orElseThrow(() -> new KirvesGameException("Pelaajaa ei löytynyt"));
         if(keepExtraCard) {
             this.data.speaking = false;
+            this.data.handType = HandType.HAKKI;
+            this.data.messages.add(String.format("Hakki: %s", player.getUserNickname()));
         } else {
             this.trumpCard = player.getExtraCard();
             player.setExtraCard(null);
@@ -712,6 +723,7 @@ public class Game {
         this.trump = null;
         this.data.speaking = false;
         this.data.forcedGame = false;
+        this.data.handType = null;
         this.data.canDeclineCut = false;
         this.resetActions();
         this.turn = dealer.getPrevious(this.players.size());
@@ -861,6 +873,16 @@ public class Game {
 
     public enum Speak {
         CHANGE, KEEP, PASS
+    }
+
+    //how the declared player(s) of a hand without speaking were determined
+    public enum HandType {
+        //cutter got a jack or a joker: the cutter and the dealer are both declared
+        YHTEINEN,
+        //trump card was a jack or a joker: the dealer must play
+        VAKINAINEN,
+        //trump card was an ace or a two and the dealer kept it
+        HAKKI
     }
 
     @Override

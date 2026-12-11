@@ -3,7 +3,13 @@ import { Tooltip } from "@mui/material"
 import Icon from "../shared/Icon.tsx"
 import { SvgImage } from "../shared/images.tsx"
 import Cards from "./Cards.tsx"
-import { hasPlayStarted, playersInTurn } from "./turnState.ts"
+import {
+  eileisetHolder,
+  handTypeLabel,
+  hasPlayStarted,
+  playersInTurn,
+  turnActivity,
+} from "./turnState.ts"
 import { useMotionRef } from "./CardMotion.tsx"
 import { playedKey } from "./cardMotion.ts"
 
@@ -35,6 +41,7 @@ interface Props {
   pending?: boolean
   playing?: boolean
   inTurn?: boolean
+  eileiset?: boolean
 }
 const Seat = ({
   player,
@@ -45,6 +52,7 @@ const Seat = ({
   pending = false,
   playing = hasPlayStarted(game),
   inTurn = playersInTurn(game).has(player.email),
+  eileiset = eileisetHolder(game.players)?.email === player.email,
 }: Props) => {
   const selectable = Boolean(onSelectDealer)
   const currentDealer = game.dealer === player.email
@@ -59,13 +67,21 @@ const Seat = ({
         : ""
   // a departing player's cards stay on the table until acknowledged, so the seat is not dimmed
   const inactive = state && !player.departurePending
+  const activity = inTurn ? turnActivity(player) : null
+  // yhteinen, väkinäinen or hakki: the players who must play are named on their seats
+  const handType = player.declaredPlayer || player.extraCard ? handTypeLabel(game.handType) : null
   return (
     <div
       className={`seat seat-${position}${inactive ? " seat-inactive" : ""}${inTurn ? " seat-turn" : ""}${selectable ? " seat-selectable" : ""}`}
       data-email={player.email}
       role="group"
-      aria-label={`${nickname}${inTurn ? ", vuorossa" : ""}`}
+      aria-label={`${nickname}${activity ? `, vuorossa: ${activity}` : ""}${eileiset ? ", eileiset" : ""}`}
     >
+      {activity && (
+        <span className="seat-activity" aria-hidden="true">
+          {activity}
+        </span>
+      )}
       <Tooltip title={state}>
         <SeatInfo
           className="seat-info"
@@ -86,7 +102,9 @@ const Seat = ({
           <span className="seat-details">
             <span className="seat-status">
               {!playing && currentDealer && <Icon name="dealer" />}
-              {player.declaredPlayer && <Icon name="declared" />}
+              {player.declaredPlayer && !handType && <Icon name="declared" />}
+              {handType && <span className="seat-badge seat-badge-hand-type">{handType}</span>}
+              {eileiset && <span className="seat-badge seat-badge-eileiset">Eileiset</span>}
               {!playing && player.speak && <Icon name={player.speak} />}
               {state && <span className="seat-state">{state}</span>}
             </span>
@@ -96,7 +114,11 @@ const Seat = ({
                 <SvgImage key={i} name="back" className="seat-card" />
               ))}
               {player.extraCard && (
-                <SvgImage name={player.extraCard} className="seat-card extra-card" />
+                <SvgImage
+                  name={player.extraCard}
+                  className="seat-card extra-card"
+                  alt={`Ylimääräinen kortti ${player.extraCard}`}
+                />
               )}
             </span>
           </span>

@@ -2,9 +2,13 @@ import type { ActionName, CardCode } from "../src/types/kirves.ts"
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import {
+  changer,
   departingPlayers,
+  eileisetHolder,
+  handTypeSummary,
   hasPlayStarted,
   playersInTurn,
+  turnActivity,
 } from "../src/components/kirves/turnState.ts"
 
 const player = (
@@ -66,4 +70,43 @@ test("departing players are in turn until they acknowledge, regardless of game.t
     ["b"],
   )
   assert.equal(departingPlayers({ players: [player("c")] }).length, 0)
+})
+
+test("turn activity names what the player in turn is doing", () => {
+  assert.equal(turnActivity({ availableActions: ["CUT"] }), "Nostaa")
+  assert.equal(turnActivity({ availableActions: ["DEAL"] }), "Jakaa")
+  assert.equal(turnActivity({ availableActions: ["SPEAK"] }), "Puhuu")
+  assert.equal(turnActivity({ availableActions: ["PLAY_CARD", "FOLD"] }), "Lyö")
+  assert.equal(turnActivity({ availableActions: [] }), "Vuorossa")
+})
+
+test("eileiset belongs to the player who first won two tricks", () => {
+  const won = (email: string, roundsWon: number[]) => ({ email, roundsWon })
+  assert.equal(eileisetHolder([won("a", [0]), won("b", [1])]), undefined)
+  assert.equal(eileisetHolder([won("a", [0, 3]), won("b", [1, 2])])?.email, "b")
+  assert.equal(eileisetHolder([won("a", [0, 1, 4]), won("b", [2, 3])])?.email, "a")
+  assert.equal(eileisetHolder(null), undefined)
+})
+
+test("hand type summary names the players who must play", () => {
+  const seat = (nickname: string, declaredPlayer = false, extraCard: CardCode | null = null) => ({
+    email: `${nickname}@x`,
+    nickname,
+    declaredPlayer,
+    extraCard,
+  })
+  assert.equal(handTypeSummary({ handType: null, players: [seat("a", true)] }), null)
+  assert.equal(
+    handTypeSummary({ handType: "YHTEINEN", players: [seat("a", false, "JH"), seat("b", true)] }),
+    "Yhteinen: a ja b",
+  )
+  assert.equal(
+    handTypeSummary({ handType: "VAKINAINEN", players: [seat("a"), seat("b", true)] }),
+    "Väkinäinen: b",
+  )
+})
+
+test("changer is a player who said Värjäisin", () => {
+  assert.equal(changer([{ speak: "PASS" }, { speak: null }]), undefined)
+  assert.deepEqual(changer([{ speak: "PASS" }, { speak: "CHANGE" }]), { speak: "CHANGE" })
 })

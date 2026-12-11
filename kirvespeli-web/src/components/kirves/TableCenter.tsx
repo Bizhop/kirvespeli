@@ -4,6 +4,7 @@ import { SvgImage } from "../shared/images.tsx"
 import DealerSelector from "./DealerSelector.tsx"
 import { useMotionRef } from "./CardMotion.tsx"
 import { cutKey, trumpKey, DECK_KEY } from "./cardMotion.ts"
+import { handTypeSummary } from "./turnState.ts"
 
 export const Deck = ({ game }: Pick<TableProps, "game">) => {
   const motionRef = useMotionRef()
@@ -41,6 +42,7 @@ const TableCenter = ({
   pending,
 }: Pick<TableProps, "game" | "join" | "pending"> & { selectingDealer?: boolean }) => {
   const motionRef = useMotionRef()
+  const handType = handTypeSummary(game)
   return (
     <div className="table-center">
       {selectingDealer && <DealerSelector />}
@@ -76,6 +78,7 @@ const TableCenter = ({
           </div>
         )}
       </div>
+      {handType && <p className="hand-type">{handType}</p>}
       {game.cutCard && (
         <div className="cut-cards" aria-label="Nostokortit">
           <SvgImage
